@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BITSAT & JIPMAT Study Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --card: #1a1a24;
+  --border: #2a2a3a;
+  --text: #e8e8f0;
+  --muted: #6b6b80;
+  --bitsat: #00d4ff;
+  --jipmat: #ff6b35;
+  --green: #00e676;
+  --yellow: #ffd600;
+  --font: 'Syne', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* Grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.4;
+}
+
+/* Header */
+header {
+  padding: 28px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: rgba(10,10,15,0.92);
+  backdrop-filter: blur(12px);
+  z-index: 100;
+}
+.logo {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.logo span.b { color: var(--bitsat); }
+.logo span.j { color: var(--jipmat); }
+
+nav { display: flex; gap: 8px; }
+nav button {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 8px 18px;
+  border-radius: 40px;
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.04em;
+}
+nav button.active, nav button:hover {
+  border-color: var(--text);
+  color: var(--text);
+  background: var(--surface);
+}
+
+/* Main layout */
+main { max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
+
+/* Stats bar */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 40px;
+}
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+}
+.stat-card.bitsat::before { background: var(--bitsat); }
+.stat-card.jipmat::before { background: var(--jipmat); }
+.stat-card.green::before { background: var(--green); }
+.stat-card.yellow::before { background: var(--yellow); }
+
+.stat-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: var(--mono);
+  margin-bottom: 8px;
+}
+.stat-value {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.stat-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+
+/* Section titles */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  margin-top: 40px;
+}
+.section-title {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.exam-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-family: var(--mono);
+}
+.exam-badge.bitsat { background: rgba(0,212,255,0.12); color: var(--bitsat); border: 1px solid rgba(0,212,255,0.25); }
+.exam-badge.jipmat { background: rgba(255,107,53,0.12); color: var(--jipmat); border: 1px solid rgba(255,107,53,0.25); }
+
+/* Tabs */
+.page { display: none; }
+.page.active { display: block; }
+
+/* Syllabus grid */
+.subject-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+}
+.subject-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.subject-header {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.subject-name { font-weight: 700; font-size: 0.95rem; }
+.subject-progress-text { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+.progress-bar-outer {
+  height: 3px;
+  background: var(--border);
+}
+.progress-bar-inner {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+.bitsat-bar { background: var(--bitsat); }
+.jipmat-bar { background: var(--jipmat); }
+
+.topic-list { padding: 12px 0; }
+.topic-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-radius: 0;
+}
+.topic-item:hover { background: var(--card); }
+.topic-checkbox {
+  width: 18px; height: 18px;
+  border: 1.5px solid var(--border);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  font-size: 11px;
+}
+.topic-item.done .topic-checkbox {
+  background: var(--green);
+  border-color: var(--green);
+  color: #000;
+}
+.topic-item.revision .topic-checkbox {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: #000;
+}
+.topic-name { font-size: 0.88rem; flex: 1; }
+.topic-item.done .topic-name { color: var(--muted); text-decoration: line-through; }
+.topic-tag {
+  font-size: 0.65rem;
+  font-family: var(--mono);
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted);
+  cursor: pointer;
+}
+.topic-tag:hover { background: rgba(255,214,0,0.15); color: var(--yellow); }
+.topic-item.revision .topic-tag { background: rgba(255,214,0,0.15); color: var(--yellow); }
+
+/* Mock Tests */
+.mock-controls {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn:hover { border-color: var(--bitsat); color: var(--bitsat); }
+.btn.primary { background: var(--bitsat); color: #000; border-color: var(--bitsat); }
+.btn.primary:hover { opacity: 0.85; }
+.btn.orange { background: var(--jipmat); color: #000; border-color: var(--jipmat); }
+.btn.orange:hover { opacity: 0.85; }
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  width: 460px;
+  max-width: 95vw;
+  animation: slideUp 0.25s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.modal h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-family: var(--mono); margin-bottom: 6px; }
+.form-group input, .form-group select {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 10px 14px;
+  font-family: var(--font);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border 0.2s;
+}
+.form-group input:focus, .form-group select:focus { border-color: var(--bitsat); }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+
+/* Mock test table */
+.mock-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.mock-table th {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-weight: 400;
+  border-bottom: 1px solid var(--border);
+}
+.mock-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(42,42,58,0.5);
+  vertical-align: middle;
+}
+.mock-table tr:last-child td { border-bottom: none; }
+.mock-table tr:hover td { background: var(--surface); }
+.score-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 0.82rem;
+}
+.score-good { background: rgba(0,230,118,0.12); color: var(--green); }
+.score-ok { background: rgba(255,214,0,0.12); color: var(--yellow); }
+.score-bad { background: rgba(255,107,53,0.12); color: var(--jipmat); }
+.delete-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: all 0.15s;
+}
+.delete-btn:hover { color: #ff4444; background: rgba(255,68,68,0.1); }
+
+/* Trend chart */
+.chart-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.chart-title { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-family: var(--mono); margin-bottom: 16px; }
+canvas { width: 100% !important; }
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+.empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+.empty-state p { font-size: 0.9rem; }
+
+/* Responsive */
+@media (max-width: 700px) {
+  header { padding: 16px 20px; }
+  main { padding: 24px 16px 60px; }
+  .stats-bar { grid-template-columns: 1fr 1fr; }
+  .subject-grid { grid-template-columns: 1fr; }
+  nav button { padding: 7px 12px; font-size: 0.75rem; }
+  .logo { font-size: 1rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="modal-overlay" id="mockModal">
+  <div class="modal">
+    <h3>Log Mock Test</h3>
+    <div class="form-group">
+      <label>Exam</label>
+      <select id="mockExam">
+        <option value="BITSAT">BITSAT</option>
+        <option value="JIPMAT">JIPMAT</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Test Name / Series</label>
+      <input type="text" id="mockName" placeholder="e.g. Aakash Mock #3">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Score</label>
+        <input type="number" id="mockScore" placeholder="e.g. 280">
+      </div>
+      <div class="form-group">
+        <label>Max Score</label>
+        <input type="number" id="mockMax" placeholder="e.g. 390">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="mockDate">
+      </div>
+      <div class="form-group">
+        <label>Time Taken (min)</label>
+        <input type="number" id="mockTime" placeholder="e.g. 180">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Notes / Weak areas</label>
+      <input type="text" id="mockNotes" placeholder="e.g. Lost time in integration section">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="saveMock()">Save Test</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo"><span class="b">BITSAT</span> <span style="color:var(--muted)">×</span> <span class="j">JIPMAT</span> <span style="color:var(--muted);font-weight:400;font-size:0.9rem">Tracker</span></div>
+  <nav>
+    <button class="active" onclick="showPage('syllabus', this)">Syllabus</button>
+    <button onclick="showPage('mocks', this)">Mock Tests</button>
+  </nav>
+</header>
+
+<main>
+  <!-- Stats -->
+  <div class="stats-bar" id="statsBar"></div>
+
+  <!-- Syllabus Page -->
+  <div class="page active" id="page-syllabus">
+
+    <div class="section-header">
+      <span class="section-title">BITSAT Syllabus</span>
+      <span class="exam-badge bitsat">BITSAT</span>
+    </div>
+    <div class="subject-grid" id="bitsatGrid"></div>
+
+    <div class="section-header">
+      <span class="section-title">JIPMAT Syllabus</span>
+      <span class="exam-badge jipmat">JIPMAT</span>
+    </div>
+    <div class="subject-grid" id="jipmatGrid"></div>
+
+  </div>
+
+  <!-- Mock Tests Page -->
+  <div class="page" id="page-mocks">
+    <div class="mock-controls">
+      <button class="btn primary" onclick="openModal('BITSAT')">+ BITSAT Mock</button>
+      <button class="btn orange" onclick="openModal('JIPMAT')">+ JIPMAT Mock</button>
+    </div>
+
+    <div class="chart-wrap" id="chartWrap" style="display:none">
+      <div class="chart-title">Score Trend</div>
+      <canvas id="trendChart" height="140"></canvas>
+    </div>
+
+    <div class="section-header">
+      <span class="section-title">BITSAT Tests</span>
+      <span class="exam-badge bitsat" id="bitsatCount">0 tests</span>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:32px">
+      <div id="bitsatMocks"></div>
+    </div>
+
+    <div class="section-header">
+      <span class="section-title">JIPMAT Tests</span>
+      <span class="exam-badge jipmat" id="jipmatCount">0 tests</span>
+    </div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:hidden">
+      <div id="jipmatMocks"></div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ─── Data ───────────────────────────────────────────────────────────────────
+
+const SYLLABUS = {
+  BITSAT: [
+    { subject: 'Physics', topics: ['Units & Measurement','Kinematics','Laws of Motion','Work, Energy & Power','Rotational Motion','Gravitation','Mechanics of Solids & Fluids','Heat & Thermodynamics','Oscillations','Waves','Electrostatics','Current Electricity','Magnetic Effects','Electromagnetic Induction','Optics','Modern Physics','Electronic Devices'] },
+    { subject: 'Chemistry', topics: ['States of Matter','Atomic Structure','Chemical Bonding','Thermodynamics','Equilibrium','Redox Reactions','Electrochemistry','Chemical Kinetics','s-Block Elements','p-Block Elements','d & f Block','Coordination Compounds','Organic Chemistry Basics','Hydrocarbons','Haloalkanes','Alcohols & Ethers','Aldehydes & Ketones','Carboxylic Acids','Amines','Polymers & Biomolecules'] },
+    { subject: 'Mathematics', topics: ['Complex Numbers','Quadratic Equations','Sequence & Series','Matrices & Determinants','Permutation & Combination','Binomial Theorem','Limits & Continuity','Differentiation','Integration','Differential Equations','Vector Algebra','3D Geometry','Probability','Trigonometry','Coordinate Geometry','Statistics'] },
+    { subject: 'English & Logical Reasoning', topics: ['Reading Comprehension','Grammar & Vocabulary','Verbal Reasoning','Analogies','Figure Classification','Odd One Out','Series Completion','Logical Deduction','Number Series','Data Sufficiency'] },
+  ],
+  JIPMAT: [
+    { subject: 'Quantitative Aptitude', topics: ['Number System','HCF & LCM','Percentage','Profit & Loss','Simple & Compound Interest','Ratio & Proportion','Time, Speed & Distance','Time & Work','Averages','Algebra','Geometry','Mensuration','Data Interpretation','Sequences & Series'] },
+    { subject: 'Verbal Ability', topics: ['Reading Comprehension','Para Jumbles','Fill in the Blanks','Sentence Correction','Vocabulary','Idioms & Phrases','Critical Reasoning','Inference Based Questions'] },
+    { subject: 'Logical Reasoning', topics: ['Blood Relations','Directions & Distance','Seating Arrangement','Syllogism','Coding-Decoding','Input-Output','Puzzles','Data Sufficiency','Statement & Conclusion','Cause & Effect'] },
+  ]
+};
+
+// ─── State (localStorage) ────────────────────────────────────────────────────
+
+function loadState(key, def) {
+  try { return JSON.parse(localStorage.getItem(key)) || def; } catch { return def; }
+}
+function saveState(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+let topicStatus = loadState('topicStatus', {}); // key: "BITSAT|Physics|Kinematics" => "done"|"revision"|""
+let mocks = loadState('mocks', []);
+
+// ─── Render Syllabus ─────────────────────────────────────────────────────────
+
+function renderSyllabus() {
+  ['BITSAT', 'JIPMAT'].forEach(exam => {
+    const grid = document.getElementById(exam.toLowerCase() + 'Grid');
+    grid.innerHTML = '';
+    SYLLABUS[exam].forEach(({ subject, topics }) => {
+      const doneCount = topics.filter(t => topicStatus[`${exam}|${subject}|${t}`] === 'done').length;
+      const pct = Math.round((doneCount / topics.length) * 100);
+
+      const card = document.createElement('div');
+      card.className = 'subject-card';
+      card.innerHTML = `
+        <div class="subject-header">
+          <span class="subject-name">${subject}</span>
+          <span class="subject-progress-text">${doneCount}/${topics.length}</span>
+        </div>
+        <div class="progress-bar-outer">
+          <div class="progress-bar-inner ${exam.toLowerCase()}-bar" style="width:${pct}%"></div>
+        </div>
+        <div class="topic-list">
+          ${topics.map(t => {
+            const status = topicStatus[`${exam}|${subject}|${t}`] || '';
+            return `<div class="topic-item ${status}" data-exam="${exam}" data-sub="${subject}" data-topic="${t}">
+              <div class="topic-checkbox">${status === 'done' ? '✓' : status === 'revision' ? '↺' : ''}</div>
+              <span class="topic-name">${t}</span>
+              <span class="topic-tag" title="Mark for revision" onclick="toggleRevision(event,'${exam}','${subject}','${t}')">rev</span>
+            </div>`;
+          }).join('')}
+        </div>`;
+      grid.appendChild(card);
+    });
+  });
+
+  // Attach click handlers for checkboxes
+  document.querySelectorAll('.topic-item').forEach(item => {
+    item.addEventListener('click', (e) => {
+      if (e.target.classList.contains('topic-tag')) return;
+      const { exam, sub, topic } = item.dataset;
+      const key = `${exam}|${sub}|${topic}`;
+      const cur = topicStatus[key] || '';
+      topicStatus[key] = cur === 'done' ? '' : 'done';
+      saveState('topicStatus', topicStatus);
+      renderSyllabus();
+      renderStats();
+    });
+  });
+}
+
+function toggleRevision(e, exam, sub, topic) {
+  e.stopPropagation();
+  const key = `${exam}|${sub}|${topic}`;
+  const cur = topicStatus[key] || '';
+  topicStatus[key] = cur === 'revision' ? '' : 'revision';
+  if (topicStatus[key] === 'revision' && cur === 'done') topicStatus[key] = 'revision';
+  saveState('topicStatus', topicStatus);
+  renderSyllabus();
+  renderStats();
+}
+
+// ─── Stats ────────────────────────────────────────────────────────────────────
+
+function renderStats() {
+  let bTotal = 0, bDone = 0, jTotal = 0, jDone = 0;
+  SYLLABUS.BITSAT.forEach(({ subject, topics }) => {
+    bTotal += topics.length;
+    bDone += topics.filter(t => topicStatus[`BITSAT|${subject}|${t}`] === 'done').length;
+  });
+  SYLLABUS.JIPMAT.forEach(({ subject, topics }) => {
+    jTotal += topics.length;
+    jDone += topics.filter(t => topicStatus[`JIPMAT|${subject}|${t}`] === 'done').length;
+  });
+  const bMocks = mocks.filter(m => m.exam === 'BITSAT');
+  const jMocks = mocks.filter(m => m.exam === 'JIPMAT');
+  const avgScore = (arr) => arr.length ? Math.round(arr.reduce((s, m) => s + Math.round((m.score/m.max)*100), 0) / arr.length) : 0;
+
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-card bitsat">
+      <div class="stat-label">BITSAT Progress</div>
+      <div class="stat-value">${Math.round(bDone/bTotal*100)}<span style="font-size:1rem;font-weight:400">%</span></div>
+      <div class="stat-sub">${bDone} / ${bTotal} topics done</div>
+    </div>
+    <div class="stat-card jipmat">
+      <div class="stat-label">JIPMAT Progress</div>
+      <div class="stat-value">${Math.round(jDone/jTotal*100)}<span style="font-size:1rem;font-weight:400">%</span></div>
+      <div class="stat-sub">${jDone} / ${jTotal} topics done</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-label">BITSAT Avg Score</div>
+      <div class="stat-value">${bMocks.length ? avgScore(bMocks) : '—'}<span style="font-size:1rem;font-weight:400">${bMocks.length ? '%' : ''}</span></div>
+      <div class="stat-sub">${bMocks.length} mock${bMocks.length !== 1 ? 's' : ''} logged</div>
+    </div>
+    <div class="stat-card yellow">
+      <div class="stat-label">JIPMAT Avg Score</div>
+      <div class="stat-value">${jMocks.length ? avgScore(jMocks) : '—'}<span style="font-size:1rem;font-weight:400">${jMocks.length ? '%' : ''}</span></div>
+      <div class="stat-sub">${jMocks.length} mock${jMocks.length !== 1 ? 's' : ''} logged</div>
+    </div>`;
+}
+
+// ─── Mocks ────────────────────────────────────────────────────────────────────
+
+function openModal(exam) {
+  document.getElementById('mockExam').value = exam;
+  document.getElementById('mockName').value = '';
+  document.getElementById('mockScore').value = '';
+  document.getElementById('mockMax').value = exam === 'BITSAT' ? 390 : 400;
+  document.getElementById('mockDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('mockTime').value = '';
+  document.getElementById('mockNotes').value = '';
+  document.getElementById('mockModal').classList.add('open');
+}
+function closeModal() { document.getElementById('mockModal').classList.remove('open'); }
+
+function saveMock() {
+  const exam = document.getElementById('mockExam').value;
+  const name = document.getElementById('mockName').value.trim() || `${exam} Mock`;
+  const score = parseFloat(document.getElementById('mockScore').value);
+  const max = parseFloat(document.getElementById('mockMax').value) || (exam === 'BITSAT' ? 390 : 400);
+  const date = document.getElementById('mockDate').value;
+  const time = document.getElementById('mockTime').value;
+  const notes = document.getElementById('mockNotes').value.trim();
+  if (!score || !date) return alert('Please fill in Score and Date.');
+  mocks.push({ id: Date.now(), exam, name, score, max, date, time, notes });
+  saveState('mocks', mocks);
+  closeModal();
+  renderMocks();
+  renderStats();
+  renderChart();
+}
+
+function deleteMock(id) {
+  if (!confirm('Delete this test?')) return;
+  mocks = mocks.filter(m => m.id !== id);
+  saveState('mocks', mocks);
+  renderMocks();
+  renderStats();
+  renderChart();
+}
+
+function scoreClass(pct) {
+  if (pct >= 70) return 'score-good';
+  if (pct >= 50) return 'score-ok';
+  return 'score-bad';
+}
+
+function renderMocks() {
+  ['BITSAT', 'JIPMAT'].forEach(exam => {
+    const list = mocks.filter(m => m.exam === exam).sort((a, b) => new Date(b.date) - new Date(a.date));
+    const el = document.getElementById(exam.toLowerCase() + 'Mocks');
+    const countEl = document.getElementById(exam.toLowerCase() + 'Count');
+    countEl.textContent = `${list.length} test${list.length !== 1 ? 's' : ''}`;
+    if (!list.length) {
+      el.innerHTML = `<div class="empty-state"><div class="icon">📋</div><p>No ${exam} mocks logged yet.</p></div>`;
+      return;
+    }
+    el.innerHTML = `<table class="mock-table">
+      <thead><tr>
+        <th>Date</th><th>Name</th><th>Score</th><th>%</th><th>Time</th><th>Notes</th><th></th>
+      </tr></thead>
+      <tbody>
+        ${list.map(m => {
+          const pct = Math.round((m.score / m.max) * 100);
+          return `<tr>
+            <td style="font-family:var(--mono);font-size:0.8rem;color:var(--muted)">${m.date}</td>
+            <td style="font-weight:600">${m.name}</td>
+            <td><span class="score-pill ${scoreClass(pct)}">${m.score} / ${m.max}</span></td>
+            <td style="font-family:var(--mono)">${pct}%</td>
+            <td style="font-family:var(--mono);color:var(--muted)">${m.time ? m.time + 'm' : '—'}</td>
+            <td style="color:var(--muted);font-size:0.82rem;max-width:180px">${m.notes || '—'}</td>
+            <td><button class="delete-btn" onclick="deleteMock(${m.id})">✕</button></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+  });
+}
+
+// ─── Chart ────────────────────────────────────────────────────────────────────
+
+function renderChart() {
+  const chartWrap = document.getElementById('chartWrap');
+  if (mocks.length < 2) { chartWrap.style.display = 'none'; return; }
+  chartWrap.style.display = 'block';
+
+  const canvas = document.getElementById('trendChart');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 800;
+  canvas.width = W;
+  canvas.height = 140;
+
+  ['BITSAT', 'JIPMAT'].forEach((exam, ei) => {
+    const data = mocks.filter(m => m.exam === exam)
+      .sort((a, b) => new Date(a.date) - new Date(b.date))
+      .map(m => ({ date: m.date, pct: Math.round((m.score / m.max) * 100) }));
+    if (data.length < 1) return;
+
+    const color = ei === 0 ? '#00d4ff' : '#ff6b35';
+    const pts = data.map((d, i) => ({
+      x: 40 + (i / Math.max(data.length - 1, 1)) * (W - 60),
+      y: 120 - (d.pct / 100) * 100
+    }));
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+
+    pts.forEach((p, i) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.font = '10px IBM Plex Mono, monospace';
+      ctx.fillText(data[i].pct + '%', p.x - 10, p.y - 8);
+    });
+  });
+
+  // Y axis labels
+  ctx.fillStyle = '#6b6b80';
+  ctx.font = '10px IBM Plex Mono, monospace';
+  [0, 50, 100].forEach(v => {
+    const y = 120 - (v / 100) * 100;
+    ctx.fillText(v + '%', 0, y + 4);
+    ctx.strokeStyle = 'rgba(42,42,58,0.5)';
+    ctx.lineWidth = 0.5;
+    ctx.beginPath(); ctx.moveTo(30, y); ctx.lineTo(W, y); ctx.stroke();
+  });
+}
+
+// ─── Page switching ───────────────────────────────────────────────────────────
+
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'mocks') setTimeout(renderChart, 50);
+}
+
+// Close modal on overlay click
+document.getElementById('mockModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+renderStats();
+renderSyllabus();
+renderMocks();
+</script>
+</body>
+</html>
